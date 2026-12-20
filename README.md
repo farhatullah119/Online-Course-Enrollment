@@ -13,7 +13,7 @@
 
 | | |
 |---|---|
-| **Instructor** | Adnan Bach |
+| **Instructor** | Mr: Adnan Bach |
 | **Author** | Farhat Ullah |
 | **Topic** | Data cleaning, filtering, grouping and simple visualisation with Pandas |
 
