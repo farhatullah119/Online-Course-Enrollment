@@ -13,7 +13,9 @@ A beginner-friendly Python and Pandas mini-project that analyzes six online cour
 ## Dataset columns
 `course`, `platform`, `students`, `rating`, `price_pkr`
 
-The source CSV intentionally contains a missing rating and text-formatted student counts to demonstrate data cleaning.
+`courses_clean.csv` is a tidy copy of the same data with no missing values.
+
+The source `courses.csv` intentionally contains a missing rating and text-formatted student counts to demonstrate data cleaning.
 
 ## Requirements
 - Python 3.9+
