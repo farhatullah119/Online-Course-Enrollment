@@ -1,3 +1,6 @@
+"""Online Course Enrollment Analysis
+Instructor: Adnan Bach
+"""
 import pandas as pd
 
 # ------------------------------
@@ -9,6 +12,7 @@ if not student_name:
     print("Name cannot be empty.")
 else:
     print(f"Welcome, {student_name}!")
+    print("Instructor: Adnan Bach")
 
 course_topics = ["Python", "Software Engineering", "Data Mining", "AI",
                  "Statistics", "Professional Practice"]
