@@ -12,11 +12,28 @@
 </div>
 
 | | |
-|---|---|
-| **Instructor** | Mr: Adnan Bach |
-| **Author** | Farhat Ullah |
-| **Topic** | Data cleaning, filtering, grouping and simple visualisation with Pandas |
 
+Project Information
+Detail
+Information
+Project Title
+Online Course Enrollment Analysis
+Author
+Farhat Ullah
+Roll Number
+48
+Department
+Data Science
+Semester
+5th
+University
+University of Malakand
+Instructor
+Mr. Adnan Bacha
+Programming Language
+Python
+Libraries
+Pandas
 ## Overview
 
 The project reads a small course dataset, fixes messy values, adds calculated columns, answers a few business questions and saves a cleaned file. It is meant to show the core Pandas workflow from start to finish.
