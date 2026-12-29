@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Online Course Enrollment</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 system-ui,sans-serif;background:#f4f6fb;color:#1b2440}
+header{background:#1f3a8a;color:#fff;padding:28px 16px}
+main,header div{max-width:960px;margin:auto}
+main{padding:16px}
+h1{margin:0;font-size:26px}
+h2{margin:28px 0 12px;font-size:20px}
+h3{margin:0 0 8px;font-size:15px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.card{background:#fff;border:1px solid #e1e6f2;border-radius:12px;padding:16px;margin-bottom:12px;min-width:0}
+.grid .card{margin:0}
+.big{font-size:24px;font-weight:700;color:#1f3a8a}
+.bar{display:grid;grid-template-columns:110px 1fr 56px;gap:8px;align-items:center;margin:6px 0;font-size:13px}
+.bar i{display:block;height:14px;border-radius:4px;background:#3b63d8}
+button{background:#1f3a8a;color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;font:inherit}
+input,textarea{width:100%;border:1px solid #c7cfe3;border-radius:8px;padding:8px;font:13px monospace}
+.out{overflow-x:auto;margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid #e1e6f2;padding:6px 8px;text-align:left;white-space:nowrap}
+.err{color:#b42318}
+</style>
+</head>
+<body>
+<header><div><h1>Online Course Enrollment</h1>Data cleaning, analysis and dashboard</div></header>
+<main>
+<h2>Dashboard</h2>
+<div class="grid" id="kpis"></div>
+<div class="grid" style="margin-top:12px">
+<div class="card"><h3>Students by platform</h3><div id="c1"></div></div>
+<div class="card"><h3>Students by course</h3><div id="c2"></div></div>
+<div class="card"><h3>Average students: free vs paid</h3><div id="c3"></div></div>
+</div>
+
+<h2>Live demo</h2>
+<div class="card">
+<h3>Input data (editable)</h3>
+<textarea id="csv" rows="8">course,platform,students,rating,price_pkr
+Python,Coursera,"1,200",4.8,0
+Software Engineering,Udemy,900 students,4.6,2500
+Data Mining,edX,700,4.7,3000
+AI,Coursera,"1,500",4.9,0
+Statistics,Khan Academy,"1,100",4.5,0
+Professional Practice,Udemy,800,,1500</textarea>
+<p><button id="all">Run all steps</button></p>
+<p>This page repeats the logic of the Python script in your browser.</p>
+</div>
+<div id="steps"></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function parseCSV(text){
+  const lines=text.trim().split(/\r?\n/).filter(l=>l.trim());
+  const split=l=>{const out=[];let cur='',q=false;for(const ch of l){if(ch==='"')q=!q;else if(ch===','&&!q){out.push(cur);cur=''}else cur+=ch}out.push(cur);return out};
+  const head=split(lines.shift()||'').map(h=>h.trim());
+  const need=['course','platform','students','rating','price_pkr'];
+  if(need.some(n=>!head.includes(n)))throw Error('The CSV needs these columns: '+need.join(', '));
+  if(!lines.length)throw Error('Add at least one data row.');
+  return lines.map(l=>{const c=split(l);return Object.fromEntries(head.map((h,i)=>[h,(c[i]||'').trim()]))});
+}
+const num=v=>{const n=parseFloat(String(v).replace(/[^0-9.]/g,''));return isNaN(n)?null:n};
+function clean(rows){
+  return rows.map(r=>{
+    const price=num(r.price_pkr)??0, rating=num(r.rating);
+    return {course:r.course||'Unknown',platform:r.platform||'Unknown',students:Math.trunc(num(r.students)??0),rating,price_pkr:price,
+      type:price===0?'Free':'Paid',value_score:price>0?(rating===null?null:Math.round(rating/price*1e4)/1e4):0};
+  });
+}
+const group=(d,key)=>d.reduce((m,r)=>(m.set(r[key],[...(m.get(r[key])||[]),r]),m),new Map());
+const sum=a=>a.reduce((s,r)=>s+r.students,0);
+const totals=d=>[...group(d,'platform')].map(([p,a])=>({platform:p,students:sum(a)})).sort((a,b)=>b.students-a.students);
+const averages=d=>[...group(d,'type')].map(([t,a])=>({type:t,average_students:Math.round(sum(a)/a.length*100)/100}));
+const best=d=>d.filter(r=>r.type==='Paid'&&r.value_score!==null).sort((a,b)=>b.value_score-a.value_score)[0];
+function table(rows,cols){
+  if(!rows.length)return '<p>No rows.</p>';
+  cols=cols||Object.keys(rows[0]);
+  return '<table><tr>'+cols.map(c=>'<th>'+esc(c)+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+cols.map(c=>'<td>'+esc(r[c]??'—')+'</td>').join('')+'</tr>').join('')+'</table>';
+}
+const base=['course','platform','students','rating','price_pkr'];
+function bars(el,items){
+  const max=Math.max(...items.map(i=>i[1]),1);
+  $(el).innerHTML=items.map(([l,v])=>'<div class="bar"><span>'+esc(l)+'</span><span><i style="width:'+v/max*100+'%"></i></span><span>'+Math.round(v).toLocaleString('en-US')+'</span></div>').join('');
+}
+function dashboard(){
+  let d;try{d=clean(parseCSV($('csv').value))}catch(e){$('kpis').innerHTML='<p class="err">'+esc(e.message)+'</p>';['c1','c2','c3'].forEach(i=>$(i).innerHTML='');return}
+  const b=best(d);
+  $('kpis').innerHTML=[['Courses',d.length],['Total students',sum(d).toLocaleString('en-US')],['Top platform',totals(d)[0].platform],['Best-value paid course',b?b.course:'—']]
+    .map(([k,v])=>'<div class="card">'+k+'<div class="big">'+esc(v)+'</div></div>').join('');
+  bars('c1',totals(d).map(r=>[r.platform,r.students]));
+  bars('c2',[...d].sort((a,b)=>b.students-a.students).map(r=>[r.course,r.students]));
+  bars('c3',averages(d).map(r=>[r.type,r.average_students]));
+}
+const raw=()=>parseCSV($('csv').value), data=()=>clean(raw());
+const steps=[
+ ['Input validation',()=>{const n=$('name').value.trim();return n?'<p>Welcome, '+esc(n)+'</p><p>Topics: Python, Pandas, Data Analysis</p>':'<p class="err">Name cannot be empty.</p>'},'<input id="name" placeholder="Enter your name">'],
+ ['Read the CSV',()=>table(raw().slice(0,5),base)],
+ ['Clean missing values and data types',()=>table(data(),base)],
+ ['Filter paid courses',()=>table(data().filter(r=>r.price_pkr>0),base)],
+ ['Sort by rating',()=>table(data().sort((a,b)=>(b.rating??-1)-(a.rating??-1)),base)],
+ ['Total students by platform',()=>table(totals(data()))],
+ ['Add type and value score',()=>table(data())],
+ ['Compare free and paid',()=>table(averages(data()))],
+ ['Best-value paid course',()=>{const b=best(data());return '<p class="big">'+esc(b?b.course:'No rated paid course')+'</p>'}],
+ ['Top platform',()=>'<p class="big">'+esc(totals(data())[0].platform)+'</p>'],
+ ['Save the result',()=>{const d=data(),cols=Object.keys(d[0]);const q=v=>{v=v??'';return /[",\n]/.test(v)?'"'+String(v).replace(/"/g,'""')+'"':v};
+   const csv=[cols.join(','),...d.map(r=>cols.map(c=>q(r[c])).join(','))].join('\n');
+   return '<p><a download="result.csv" href="data:text/csv;charset=utf-8,'+encodeURIComponent(csv)+'">Download result.csv</a></p>'+table(d)}]
+];
+function run(i){let h;try{h=steps[i][1]()}catch(e){h='<p class="err">'+esc(e.message)+'</p>'}$('o'+i).innerHTML=h}
+$('steps').innerHTML=steps.map((s,i)=>'<div class="card"><h3>Step '+(i+1)+': '+s[0]+'</h3>'+(s[2]||'')+'<p><button data-i="'+i+'">Run step</button></p><div class="out" id="o'+i+'"></div></div>').join('');
+$('steps').onclick=e=>{if(e.target.dataset.i!==undefined)run(+e.target.dataset.i)};
+$('all').onclick=()=>steps.forEach((_,i)=>run(i));
+$('csv').oninput=()=>{dashboard();steps.forEach((_,i)=>$('o'+i).innerHTML='')};
+dashboard();
+</script>
+</body>
+</html>
